@@ -121,7 +121,7 @@ export function saveRuntime() {
 // ─────────────────────────────────────────────
 import { getFirebaseToken } from "./firebase_auth.js";
 
-const DB_URL = "https://project362-3b8b7-default-rtdb.firebaseio.com";
+const DB_URL = "https://ndxb-e26d2-default-rtdb.firebaseio.com";
 
 async function dbGet(path) {
   const token = await getFirebaseToken();
