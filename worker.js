@@ -320,6 +320,12 @@ function drawNumber(runtime) {
 function handleWaiting(roomId) {
   const r = ROOM_RUNTIME[roomId];
   if (!r) return false;
+  r.players = r.players || [];
+  r.cards = r.cards || {};
+  r.drawn_numbers = r.drawn_numbers || [];
+  r.bingo_called = r.bingo_called || [];
+  r.winners = r.winners || [];
+  r.winner_cards = r.winner_cards || [];
   if (r.players.length >= 2) {
     r.state = "countdown";
     r.countdown = 30;
@@ -332,6 +338,8 @@ function handleWaiting(roomId) {
 function handleCountdown(roomId) {
   const r = ROOM_RUNTIME[roomId];
   if (!r) return false;
+  r.players = r.players || [];
+  r.cards = r.cards || {};
   const prev = r.countdown;
   const remaining = 30 - Math.floor(Date.now() / 1000 - r.state_started_at);
   r.countdown = Math.max(remaining, 0);
@@ -367,6 +375,8 @@ function handleCountdown(roomId) {
 function handlePlaying(roomId) {
   const r = ROOM_RUNTIME[roomId];
   if (!r) return false;
+  r.drawn_numbers = r.drawn_numbers || [];
+  r.winners = r.winners || [];
 
   const now = Date.now() / 1000;
 
