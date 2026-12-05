@@ -1,6 +1,6 @@
 const API_BASE = window.location.hostname === "localhost"
   ? "http://localhost:3000/"
-  : "https://bingo-backend.onrender.com/";  // ← replace with your actual backend Render URL
+  : "https://bingo-backend-2ex1.onrender.com";  // ← replace with your actual backend Render URL
 const urlParams = new URLSearchParams(window.location.search);
 let ROOM_ID = urlParams.get("room_id");
 const USER_ID = urlParams.get("user_id");
