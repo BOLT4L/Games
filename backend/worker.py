@@ -1,5 +1,8 @@
 import time
 import json
+import uuid
+import os
+import secrets as _secrets
 from util import *
 from datetime import datetime, timezone
 RUNTIME_FILE = "runtime.json"
@@ -9,13 +12,20 @@ def load_runtime():
     try:
         with open(RUNTIME_FILE, "r") as f:
             ROOM_RUNTIME = json.load(f)
-            return ROOM_RUNTIME
             print("Runtime loaded")
-    except:
-        print("No runtime file, using default")
+            return ROOM_RUNTIME
+    except Exception as e:
+        print(f"No runtime file or parse error ({e}), using default")
+        return ROOM_RUNTIME
 def save_runtime():
-    with open(RUNTIME_FILE, "w") as f:
-        json.dump(ROOM_RUNTIME, f)
+    """Atomically write runtime to disk to prevent corruption on crash."""
+    tmp_file = RUNTIME_FILE + ".tmp"
+    try:
+        with open(tmp_file, "w") as f:
+            json.dump(ROOM_RUNTIME, f)
+        os.replace(tmp_file, RUNTIME_FILE)
+    except Exception as e:
+        print(f"save_runtime error: {e}")
 ROOM_RUNTIME = load_runtime()
 # Load available cards from cards.json
 with open("cards.json", "r") as f:
@@ -60,28 +70,29 @@ def process_rooms(socketio):
         return
 
     for room_id, room in rooms.items():
-
-
         state = room.get("state")
 
         if state == "waiting":
             changed = handle_waiting(room_id)
             if changed:
-                
                 broadcast_room(socketio, room_id)
 
         elif state == "countdown":
-            handle_countdown(room_id)
-            broadcast_room(socketio, room_id)  # 🔥 ALWAYS EMIT
+            changed = handle_countdown(room_id)
+            # ── #29: Only broadcast if countdown value actually changed ──
+            if changed:
+                broadcast_room(socketio, room_id)
+
         elif state == "playing":
-            handle_playing(room_id)
-            broadcast_room(socketio, room_id)
-                    
+            changed = handle_playing(room_id)
+            if changed:
+                broadcast_room(socketio, room_id)
+
         elif state == "ended":
             changed = handle_ended(room_id)
             if changed:
                 broadcast_room(socketio, room_id)
-    
+
     save_runtime()
          
 
@@ -120,7 +131,7 @@ def handle_countdown(room_id):
         runtime["drawn_numbers"] = []
         runtime["last_draw_time"] = time.time()
 
-        # pot calculation...
+        # pot calculation
         cards = runtime.get("cards", {})
         bet = runtime.get("betAmount", 0)
 
@@ -134,8 +145,10 @@ def handle_countdown(room_id):
             deduct_user_balance(uid, bet)
             increment_games_played(uid)
             total_cards += count
-   
-        runtime["pot"] = total_cards * bet * 0.8
+
+        gross = total_cards * bet
+        runtime["total_bet_collected"] = gross   # stored for correct revenue calc
+        runtime["pot"] = round(gross * 0.8, 2)
         print(runtime["pot"])
 
         return True
@@ -146,16 +159,27 @@ def handle_playing(room_id):
     if not runtime:
         return False
 
+    # ── #48: If last_draw_time is stale (e.g. after a server restart), reset it
+    # so we don't immediately fire multiple draws to "catch up" ──
+    now = time.time()
+    last_draw = runtime.get("last_draw_time", 0)
+    if now - last_draw > 10:
+        runtime["last_draw_time"] = now
+        return False
+
     if runtime.get("bingo_locked"):
-        now = time.time()
-        if now - runtime.get("bingo_time", 0) > 1.0:
+        # ── #49: Also guard bingo_time staleness after restart ──
+        bingo_time = runtime.get("bingo_time", 0)
+        if bingo_time and now - bingo_time > 10:
+            # bingo_time is from a previous server run; re-anchor it
+            runtime["bingo_time"] = now
+            return False
+        if now - bingo_time > 1.0:
             end_game(room_id)
             return True
 
     if runtime.get("drawing_stopped"):
         return False
-
-    now = time.time()
 
     if now - runtime["last_draw_time"] < 3:
         return False
@@ -169,7 +193,7 @@ def handle_playing(room_id):
     runtime["drawn_numbers"].append(number)
     runtime["last_draw_time"] = now
 
-    return True  # 🔥 NEW NUMBER → BROADCAST
+    return True
 def handle_ended(room_id):
     runtime = ROOM_RUNTIME.get(room_id)
     if not runtime:
@@ -204,8 +228,6 @@ def handle_ended(room_id):
 
     return True
 #----------------------------------------------------------------------------------------------
-import random
-
 def draw_number(runtime):
     all_numbers = set(range(1, 76))
     drawn = set(runtime["drawn_numbers"])
@@ -215,8 +237,9 @@ def draw_number(runtime):
     if not remaining:
         return None
 
-    return random.choice(remaining)
-def bingo_called(room_id, card_id, pattern_numbers,player_id):
+    # Use cryptographically secure random for fairness
+    return _secrets.choice(remaining)
+def bingo_called(room_id, card_id, pattern_numbers, player_id):
     
     runtime = ROOM_RUNTIME.get(room_id)
     if not runtime:
@@ -225,7 +248,7 @@ def bingo_called(room_id, card_id, pattern_numbers,player_id):
 
     # game must be playing
     if runtime.get("state") != "playing":
-        print("state not on playing ")
+        print("state not on playing")
         return False
 
     cards = runtime.get("cards", {})
@@ -234,36 +257,46 @@ def bingo_called(room_id, card_id, pattern_numbers,player_id):
         return False
 
     card = cards[card_id]
+
+    # ── #18: Verify the calling player actually owns this card ──
+    if card["player_id"] != player_id:
+        print(f"card {card_id} does not belong to player {player_id}")
+        return False
+
     card_numbers = card["numbers"]
     print(card_numbers)
     runtime["bingo_called"].append(player_id)
-    # check numbers belong to card
+
+    drawn = runtime.get("drawn_numbers", [])
+    drawn_set = set(drawn)
+
+    # ── #15/#16: Treat 0 (free space) as always valid — never needs to be drawn ──
     for n in pattern_numbers:
+        if n == 0:
+            continue  # free space is always valid
         if n not in card_numbers:
-            print("pattern not in the card")
+            print("pattern number not in card")
             return False
 
-    # check numbers were drawn
-    drawn = runtime.get("drawn_numbers", [])
-    # keep only numbers that are actually drawn
-    valid_drawn_pattern = [n for n in pattern_numbers if n in drawn]
+    # check non-free-space numbers were drawn
+    valid_drawn_pattern = [n for n in pattern_numbers if n == 0 or n in drawn_set]
 
-    # require at least 5 valid numbers
-    if len(valid_drawn_pattern) < 4:
+    # ── #17: Require full line of 5 (free space counts as drawn) ──
+    if len(valid_drawn_pattern) < 5:
         print("not enough drawn numbers for bingo")
         return False
 
-    # check pattern validity
+    # check pattern validity (pass 0-inclusive card and pattern)
     if not check_winning_pattern(card_numbers, pattern_numbers):
-        print("card doesnot win ")
+        print("card does not win")
         return False
 
     now = time.time()
     user = get_user(player_id)
     username = user.get("username", "Unknown") if user else "no username"
+
     # first winner
     if not runtime.get("bingo_locked"):
-
         runtime["bingo_locked"] = True
         runtime["drawing_stopped"] = True
         runtime["bingo_time"] = time.time()
@@ -272,11 +305,10 @@ def bingo_called(room_id, card_id, pattern_numbers,player_id):
             {
                 "card_id": card_id,
                 "user_id": player_id,
-                "username":username,
+                "username": username,
                 "pattern": pattern_numbers,
             }
         ]
-
         print("bingoed")
         return True
 
@@ -285,12 +317,11 @@ def bingo_called(room_id, card_id, pattern_numbers,player_id):
         if player_id not in runtime.get("winners", []):
             runtime["winners"].append(player_id)
         existing_cards = [c["card_id"] for c in runtime.get("winner_cards", [])]
-
         if card_id not in existing_cards:
             runtime["winner_cards"].append({
                 "card_id": card_id,
                 "user_id": player_id,
-                "username":username,
+                "username": username,
                 "pattern": pattern_numbers,
             })
         return True
@@ -298,12 +329,12 @@ def bingo_called(room_id, card_id, pattern_numbers,player_id):
     return False
 def check_winning_pattern(card, pattern):
     """
-    card: list of 25 numbers
+    card: list of 25 numbers (0 = free space)
     pattern: numbers the player claims for bingo
+    The free space (0) is always treated as marked.
     """
-
     marked = set(pattern)
-
+    marked.add(0)  # free space is always marked
 
     # ROWS
     rows = [
@@ -313,7 +344,6 @@ def check_winning_pattern(card, pattern):
         [card[15], card[16], card[17], card[18], card[19]],
         [card[20], card[21], card[22], card[23], card[24]],
     ]
-
     for row in rows:
         if all(num in marked for num in row):
             return True
@@ -326,7 +356,6 @@ def check_winning_pattern(card, pattern):
         [card[3], card[8], card[13], card[18], card[23]],
         [card[4], card[9], card[14], card[19], card[24]],
     ]
-
     for col in columns:
         if all(num in marked for num in col):
             return True
@@ -334,16 +363,13 @@ def check_winning_pattern(card, pattern):
     # DIAGONALS
     diag1 = [card[0], card[6], card[12], card[18], card[24]]
     diag2 = [card[4], card[8], card[12], card[16], card[20]]
-
     if all(num in marked for num in diag1):
         return True
-
     if all(num in marked for num in diag2):
         return True
 
     # FOUR CORNERS
     corners = [card[0], card[4], card[20], card[24]]
-
     if all(num in marked for num in corners):
         return True
 
@@ -375,15 +401,14 @@ def process_payout(room_id):
         runtime["payout_done"] = True
         return
 
-    
-
     pot = runtime["pot"]
+    total_bet = runtime.get("total_bet_collected", pot / 0.8)  # recover gross if available
+    house_cut = total_bet - pot  # correct 20% house edge amount
 
-    share = pot / len(winners)
+    share = round(pot / len(winners), 2)
     for uid in winners:
         reward_user(uid, share)
         tx_ref = db.reference("/transactions").push()
-
         tx_ref.set({
             "user_id": uid,
             "amount": share,
@@ -391,30 +416,30 @@ def process_payout(room_id):
             "room_id": room_id,
             "timestamp": time.time()
         })
-    revenue_amount = pot / 4
 
+    # ── #23: Revenue = the actual house cut (20% of gross bets), not pot/4 ──
     revenue_ref = db.reference("/revenue").push()
-
     revenue_ref.set({
-        "amount": revenue_amount,
+        "amount": round(house_cut, 2),
         "datetime": int(time.time() * 1000),
         "drawned": False,
         "gameId": str(uuid.uuid4()),
         "roomId": room_id
     })
+
+    # ── #24: Persist payout_done immediately so a restart doesn't re-pay ──
     runtime["payout_done"] = True
+    save_runtime()
 
     print("Payout complete")
 def process_house_payout(room_id, runtime):
     if runtime.get("house_payout_done"):
         return
 
-    
     pot = runtime["pot"]
 
     # Save transaction to company account
     tx_ref = db.reference("/transactions").push()
-
     tx_ref.set({
         "type": "house_win",
         "room_id": room_id,
@@ -422,7 +447,7 @@ def process_house_payout(room_id, runtime):
         "timestamp": time.time()
     })
 
-    # Optional: track company balance
+    # Track company balance
     company_ref = db.reference("/company")
 
     def update_company(data):
@@ -434,7 +459,9 @@ def process_house_payout(room_id, runtime):
 
     company_ref.transaction(update_company)
 
+    # ── #24: Persist flag immediately before reset so a restart won't re-pay ──
     runtime["house_payout_done"] = True
+    save_runtime()
 
     print(f"House collected {pot} from room {room_id}")
 def deduct_user_balance(user_id, amount):
@@ -499,10 +526,21 @@ def pick_card(room_id, user_id, card_id, bet_amount):
 
     user_balance = user_ref.get("balance", 0)
 
-    if user_balance < bet_amount:
+    runtime = ROOM_RUNTIME.get(room_id)
+    if not runtime:
+        return False, "room_not_found"
+
+    # ── #21: Validate bet_amount against the room's actual configured amount ──
+    room_bet = runtime.get("betAmount", 0)
+    try:
+        if float(bet_amount) != float(room_bet):
+            return False, "invalid_bet_amount"
+    except (TypeError, ValueError):
+        return False, "invalid_bet_amount"
+
+    if user_balance < room_bet:
         return False, "insufficient_balance"
 
-    runtime = ROOM_RUNTIME[room_id]
     room_state = runtime.get("state", "waiting")
     if room_state not in ["waiting", "countdown"]:
         return False, "invalid_state"
@@ -560,8 +598,9 @@ def unpick_card(room_id, user_id, card_id):
     
     if len(runtime["players"]) < 2:
         runtime["state"] = "waiting"
-        runtime["countdown"] = 0  # stop the countdown
-        
+        runtime["countdown"] = 0
+        # ── #22: Reset the timer so a new countdown starts fresh ──
+        runtime["state_started_at"] = time.time()
         print(f"Room {room_id} has fewer than 2 players, set to waiting state")
 
     print(f"User {user_id} unpicked card {card_id} from room {room_id}")

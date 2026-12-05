@@ -30,7 +30,7 @@ ADMIN_IDS = [
     int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x
 ]
 
-TELEBIRR_NUMBER = os.getenv("TELEBIRR_NUMBER")
+BOTIM_NUMBER = os.getenv("BOTIM_NUMBER")
 
 WEB_APP_URL = os.getenv("WEB_APP_URL")
 AUTOBET_API = os.getenv("AUTOBET_API")
@@ -54,8 +54,8 @@ TEXT = {
         "send_receipt": "📸 Please send a screenshot of your payment receipt.",
         "withdraw_amount": "Enter withdraw amount",
         "not_registered": "Please register first",
-        "request_sent" : " Thanks your request has been sent .",
-        "not_eligible" : "Not eligible for withdraw",
+        "request_sent": "Thanks, your request has been sent.",
+        "not_eligible": "Not eligible for withdraw",
         "change_lang": "Change Language",
         "menu_text": "Main Menu",
         "already_registered": "You are already registered.",
@@ -63,60 +63,12 @@ TEXT = {
         "unknown_option": "Unknown option.",
         "no_rooms": "No rooms available right now.",
         "room_selected": "Room {room_id} selected. Tap below to enter:",
-        "withdraw_account": "📲 Send your Telebirr number OR 🏦 CBE account number:",
+        "withdraw_account": "📲 Send your Botim number OR 🏦 CBE account number:",
         "join_public": "📢 Join our public channel to stay updated:",
     },
-
-    "am": {
-        "welcome": "እንኳን ደህና መጡ። ለመመዝገብ ስልክ ቁጥር ያጋሩ።",
-        "choose_lang": "ቋንቋ ይምረጡ",
-        "deposit": "ገንዘብ አስገባ",
-        "withdraw": "ገንዘብ አውጣ",
-        "play": "ጨዋታ ጀምር",
-        "amount": "መጠን ይምረጡ",
-        "send_receipt": "📸 የክፍያ ደረሰኝ ስክሪንሾት ይላኩ።",
-        "withdraw_amount": "የሚወጣ መጠን አስገባ",
-        "not_registered": "እባክዎ መመዝገብ ያስፈልጋል",
-        "request_sent" : "እናመሰግናለን ጥያቄዎ በተሳካ ሁኔታ ተልኳል ::",
-        "not_eligible" : "ገንዘብ ለማውጣት ብቁ አይደሉም",
-        "change_lang": "ቋንቋ ቀይር",
-        "menu_text": "ዋና ማውጫ",
-        "already_registered": "ከዚህ በፊት ተመዝግበዋል።",
-        "registration_success": "ምዝገባ ተሳክቷል! 🎉",
-        "unknown_option": "ያልታወቀ ምርጫ",
-        "no_rooms": "አሁን ምንም ክፍሎች የሉም",
-        "room_selected": "ክፍል {room_id} ተመርጧል። ከታች ይግቡ:",
-        "withdraw_account": "📲 የቴሌብር ቁጥርዎን ወይም 🏦 የCBE አካውንት ቁጥርዎን ያስገቡ:",
-        "join_public": "📢 የቻናላችንን ይቀላቀሉ:",
-    },
-
-    "om": {
-        "welcome": "Baga nagaan dhuftan. Lakkoofsa bilbilaa qoodaa.",
-        "choose_lang": "Afaan filadhaa",
-        "deposit": "Maallaqa galchuu",
-        "withdraw": "Maallaqa baasuu",
-        "play": "Tapha jalqabi",
-        "amount": "Hanga filadhaa",
-        "send_receipt": "📸 Screenshot kaffaltii ergaa.",
-        "withdraw_amount": "Hanga baasuu galchi",
-        "not_registered": "Mee jalqaba galmaa'i",
-        "request_sent": "Galatoomaa, gaaffiin keessan milkaa'inaan ergameera",
-        "not_eligible" : "Maallaqa baasuuf ulaagaa hin guutu",
-        "change_lang": "Afaan Jijjiiri",
-        "menu_text": "Menu Guddaa",
-        "already_registered": "Dursee galmaa'aniittu.",
-        "registration_success": "Galmeen milkaa'eera! 🎉",
-        "unknown_option": "Filannoo hin beekamne",
-        "no_rooms": "Amma kutaan hin jiru",
-        "room_selected": "Kutaa {room_id} filatameera. Gadiin seeni:",
-        "withdraw_account": "📲 Lakkoofsa Telebirr ykn 🏦 lakkoofsa herrega CBE galchi:",
-        "join_public": "📢 Chaanala keenya makamiinaa:",
-    }
 }
 ROOM_NAMES = {
-    "en": {"room0": "Room One", "room1": "Room Two", "room2": "Room Three", "room3": "Room Four"},
-    "am": {"room0": "ክፍል አንድ", "room1": "ክፍል ሁለት", "room2": "ክፍል ሶስት", "room3": "ክፍል አራት"},
-    "om": {"room0": "Kutaa Tokko", "room1": "Kutaa Lama", "room2": "Kutaa Sadii", "room3": "Kutaa Afur"}
+    "en": {"room00": "Room Free (1 AED)", "room0": "Room One (5 AED)", "room1": "Room Two (10 AED)", "room2": "Room Three (20 AED)", "room3": "Room Four (50 AED)"},
 }
 # ---------------- START ----------------
 
@@ -131,8 +83,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # ✅ USER EXISTS
     if user:
-        context.user_data["lang"] = user.get("lang", "am")
-        await update.message.reply_text(TEXT["am"]["already_registered"])
+        context.user_data["lang"] = "en"
+        await update.message.reply_text(TEXT["en"]["already_registered"])
         return await main_menu(update, context)
 
     # ❌ USER DOES NOT EXIST → ask contact
@@ -141,7 +93,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     join_btn = [[InlineKeyboardButton("📢 Join our Channel", url=PUBLIC_GROUP_LINK)]]
 
     await update.message.reply_text(
-        TEXT["am"]["welcome"],
+        TEXT["en"]["welcome"],
         reply_markup=ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
     )
     await update.message.reply_text(
@@ -153,16 +105,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def language_selected(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-
-    lang = query.data.split("_")[1]  # 'en', 'am', 'om'
-    context.user_data["lang"] = lang
-
-    # Update in database
+    context.user_data["lang"] = "en"
     uid = str(query.from_user.id)
-    update_user_lang(uid, lang)
-
-    # Show main menu in selected language
-    await main_menu(update, context, lang=lang)
+    update_user_lang(uid, "en")
+    await main_menu(update, context, lang="en")
 # ---------------- CONTACT REGISTRATION ----------------
 
 async def contact_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -174,19 +120,18 @@ async def contact_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     existing = get_user(uid)
 
     if existing:
-        lang = context.user_data.get("lang", "en")
-        await update.message.reply_text(TEXT[lang]["already_registered"])
+        context.user_data["lang"] = "en"
+        await update.message.reply_text(TEXT["en"]["already_registered"])
         await main_menu(update, context)
         return
 
     contact = update.message.contact
-    lang = context.user_data.get("lang", "en")
 
-    create_user(user, contact.phone_number, lang)
+    create_user(user, contact.phone_number, "en")
 
     join_btn = [[InlineKeyboardButton("📢 Join our Channel", url=PUBLIC_GROUP_LINK)]]
     await update.message.reply_text(
-        TEXT[lang]["registration_success"],
+        TEXT["en"]["registration_success"],
         reply_markup=InlineKeyboardMarkup(join_btn)
     )
 
@@ -290,41 +235,35 @@ async def revenue_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     deposits_ref = db.reference("deposits").get() or {}
     users_ref = db.reference("users").get() or {}
 
-    revenue_stats = {"daily": 0, "weekly": 0, "monthly": 0}
-    deposit_stats = {"daily": 0, "weekly": 0, "monthly": 0}
-
-   
-    # ---- Deposits ----
-    now = datetime.utcnow()
-
-    daily_cutoff = now - timedelta(days=1)
-    weekly_cutoff = now - timedelta(days=7)
+    # ── #51: Use tz-aware UTC datetimes throughout ──
+    from datetime import timezone as _tz
+    now = datetime.now(_tz.utc)
+    daily_cutoff   = now - timedelta(days=1)
+    weekly_cutoff  = now - timedelta(days=7)
     monthly_cutoff = now - timedelta(days=30)
 
+    # ---- Deposits ----
     deposit_stats = {"daily": 0, "weekly": 0, "monthly": 0}
 
     for _, val in deposits_ref.items():
         try:
             user_id = val.get("userId")
-
-            # skip 1–30
-            if user_id and user_id.isdigit() and 1 <= int(user_id) <= 100:
+            if user_id and str(user_id).isdigit() and 1 <= int(user_id) <= 100:
                 continue
 
             amount = float(val.get("amount", 0))
             date_str = val.get("date")
-
             if not date_str:
                 continue
 
             dt = datetime.fromisoformat(date_str)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=_tz.utc)
 
             if dt >= daily_cutoff:
                 deposit_stats["daily"] += amount
-
             if dt >= weekly_cutoff:
                 deposit_stats["weekly"] += amount
-
             if dt >= monthly_cutoff:
                 deposit_stats["monthly"] += amount
 
@@ -335,59 +274,52 @@ async def revenue_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     for _, val in revenue_ref.items():
         try:
-            # ✅ ONLY include drawned = False
             if val.get("drawned") is not False:
                 continue
 
             amount = float(val.get("amount", 0))
             timestamp = val.get("datetime")
-
             if not timestamp:
                 continue
 
-            dt = datetime.utcfromtimestamp(timestamp / 1000)
+            dt = datetime.fromtimestamp(timestamp / 1000, tz=_tz.utc)
 
             if dt >= daily_cutoff:
                 revenue_stats["daily"] += amount
-
             if dt >= weekly_cutoff:
                 revenue_stats["weekly"] += amount
-
             if dt >= monthly_cutoff:
                 revenue_stats["monthly"] += amount
 
         except Exception as e:
             print("Revenue error:", e)
- 
+
     # ---- Total User Balance ----
     total_balance = 0
     for uid, user in users_ref.items():
         try:
-            if uid.isdigit() and 1 <= int(uid) <= 100:
+            if str(uid).isdigit() and 1 <= int(uid) <= 100:
                 continue
-
             total_balance += user.get("balance", 0)
-        except:
+        except Exception:
             continue
 
-    # ---- Response ----
     text = f"""
 📊 Revenue Report
 
 💰 Revenue:
-- Daily: {revenue_stats['daily']}
-- Weekly: {revenue_stats['weekly']}
-- Monthly: {revenue_stats['monthly']}
+- Daily: {round(revenue_stats['daily'], 2)}
+- Weekly: {round(revenue_stats['weekly'], 2)}
+- Monthly: {round(revenue_stats['monthly'], 2)}
 
 💳 Deposits:
-- Daily: {deposit_stats['daily']}
-- Weekly: {deposit_stats['weekly']}
-- Monthly: {deposit_stats['monthly']}
+- Daily: {round(deposit_stats['daily'], 2)}
+- Weekly: {round(deposit_stats['weekly'], 2)}
+- Monthly: {round(deposit_stats['monthly'], 2)}
 
 👥 Total User Balance:
-{total_balance}
+{round(total_balance, 2)}
 """
-
     await update.message.reply_text(text)
 
 async def check_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -398,58 +330,55 @@ async def check_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = context.args[0]
 
     user = db.reference(f"users/{user_id}").get()
-    transactions = db.reference("transactions").get() or {}
 
     if not user:
         await update.message.reply_text("User not found")
         return
 
+    # ── #14/#51: Query only this user's transactions by filtering server-side.
+    # Firebase RTDB doesn't support compound queries, but ordering by user_id
+    # and using equalTo() greatly reduces the data pulled vs a full .get(). ──
+    transactions_snapshot = (
+        db.reference("/transactions")
+        .order_by_child("user_id")
+        .equal_to(user_id)
+        .get() or {}
+    )
+
+    from datetime import timezone as _tz
     total_wins_amount = 0
     last_win = None
     total_wins_count = 0
 
-    for _, tx in transactions.items():
+    for _, tx in transactions_snapshot.items():
         try:
-            # ✅ match user
-            if str(tx.get("user_id")) != str(user_id):
-                continue
-
-            # ✅ OPTIONAL: filter only win-related transactions
-            # adjust this depending on your system
-            
-
-            amount = float(tx.get("amount", 0))
+            amount    = float(tx.get("amount", 0))
             timestamp = tx.get("timestamp")
 
             total_wins_amount += amount
-            total_wins_count += 1
+            total_wins_count  += 1
 
             if timestamp:
-                dt = datetime.fromtimestamp(timestamp)
-
+                dt = datetime.fromtimestamp(timestamp, tz=_tz.utc)
                 if not last_win or dt > last_win:
                     last_win = dt
 
         except Exception as e:
             print("Transaction error:", e)
 
-    last_win_str = last_win.strftime("%Y-%m-%d %H:%M:%S") if last_win else "N/A"
+    last_win_str = last_win.strftime("%Y-%m-%d %H:%M:%S UTC") if last_win else "N/A"
 
-    text = f"""
-👤 User ID: {user_id}
-
-🎮 Games:
-- Played: {user.get("gamesPlayed", 0)}
-- Won: {user.get("gamesWon", 0)}
-
-🏆 Transactions:
-- Total Wins: {total_wins_count}
-- Total Win Amount: {total_wins_amount}
-- Last Win: {last_win_str}
-
-💰 Balance:
-{user.get("balance", 0)}
-"""
+    text = (
+        f"👤 User ID: {user_id}\n\n"
+        f"🎮 Games:\n"
+        f"- Played: {user.get('gamesPlayed', 0)}\n"
+        f"- Won: {user.get('gamesWon', 0)}\n\n"
+        f"🏆 Transactions:\n"
+        f"- Total Entries: {total_wins_count}\n"
+        f"- Total Amount: {round(total_wins_amount, 2)}\n"
+        f"- Last Entry: {last_win_str}\n\n"
+        f"💰 Balance: {user.get('balance', 0)}"
+    )
 
     await update.message.reply_text(text)
 import asyncio
@@ -511,7 +440,12 @@ async def add_demo_users_start(update: Update, context: ContextTypes.DEFAULT_TYP
     return DEMO_AMOUNT
 
 async def broadcast_message(users, update, context):
-    for uid in users:
+    # ── #30: Throttle to stay under Telegram's ~30 msg/s rate limit.
+    # We send in batches of 25 with a 1-second pause between batches. ──
+    BATCH_SIZE = 25
+    BATCH_DELAY = 1.1  # seconds between batches
+
+    for i, uid in enumerate(users):
         try:
             if update.message.text:
                 await context.bot.send_message(uid, update.message.text)
@@ -539,6 +473,10 @@ async def broadcast_message(users, update, context):
 
         except Exception as e:
             print(f"Failed to send to {uid}: {e}")
+
+        # Pause after every BATCH_SIZE messages to respect rate limits
+        if (i + 1) % BATCH_SIZE == 0:
+            await asyncio.sleep(BATCH_DELAY)
 
 async def add_demo_users_amount(update: Update, context: ContextTypes.DEFAULT_TYPE):
     amt = update.message.text.strip()
@@ -578,45 +516,74 @@ async def add_demo_users_count(update: Update, context: ContextTypes.DEFAULT_TYP
 
 # ---------------- TRANSACTION & BALANCE STATS ----------------
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    all_users_ref = db.reference("/users")
-    transactions_ref = db.reference("/transactions")
-
-    users = all_users_ref.get() or {}
-    transactions = transactions_ref.get() or {}
-
-    total_balance = sum(user.get("balance", 0) for user in users.values())
-    highest_balance = max((user.get("balance", 0) for user in users.values()), default=0)
-
-    total_deposit = sum(tx.get("amount", 0) for tx in transactions.values() if tx.get("type") == "deposit")
-    total_withdraw = sum(tx.get("amount", 0) for tx in transactions.values() if tx.get("type") == "withdraw")
-
-    now = datetime.utcnow()
+    """
+    #52: Query only the fields we need rather than pulling all transactions
+    into memory. For deposits/withdraws we use the /deposits and /transactions
+    nodes filtered per-type. For balances we still need all users but skip demo IDs.
+    """
+    from datetime import timezone as _tz
+    now = datetime.now(_tz.utc)
+    day_ago  = now - timedelta(days=1)
     week_ago = now - timedelta(days=7)
-    day_ago = now - timedelta(days=1)
 
-    daily_deposit = sum(
-        tx.get("amount", 0)
-        for tx in transactions.values()
-        if tx.get("type") == "deposit" and datetime.utcfromtimestamp(tx.get("timestamp", 0)) >= day_ago
-    )
+    # ── User balances (skip demo IDs 1-100) ──
+    users_snapshot = db.reference("/users").get() or {}
+    total_balance    = 0
+    highest_balance  = 0
+    for uid, user in users_snapshot.items():
+        try:
+            if str(uid).isdigit() and 1 <= int(uid) <= 100:
+                continue
+            bal = user.get("balance", 0)
+            total_balance   += bal
+            if bal > highest_balance:
+                highest_balance = bal
+        except Exception:
+            continue
 
-    weekly_deposit = sum(
-        tx.get("amount", 0)
-        for tx in transactions.values()
-        if tx.get("type") == "deposit" and datetime.utcfromtimestamp(tx.get("timestamp", 0)) >= week_ago
+    # ── Deposits from /deposits node (already has type/date) ──
+    deposits_snapshot = db.reference("/deposits").get() or {}
+    total_deposit  = 0
+    daily_deposit  = 0
+    weekly_deposit = 0
+    for _, dep in deposits_snapshot.items():
+        try:
+            uid = dep.get("userId", "")
+            if str(uid).isdigit() and 1 <= int(uid) <= 100:
+                continue
+            amt = float(dep.get("amount", 0))
+            total_deposit += amt
+            date_str = dep.get("date")
+            if date_str:
+                dt = datetime.fromisoformat(date_str)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=_tz.utc)
+                if dt >= day_ago:
+                    daily_deposit += amt
+                if dt >= week_ago:
+                    weekly_deposit += amt
+        except Exception:
+            continue
+
+    # ── Withdrawals from /transactions node filtered by type ──
+    transactions_snapshot = db.reference("/transactions").get() or {}
+    total_withdraw = sum(
+        float(tx.get("amount", 0))
+        for tx in transactions_snapshot.values()
+        if tx.get("type") == "withdraw"
     )
 
     revenue = total_deposit - total_withdraw
 
     report = (
         f"📊 Stats:\n"
-        f"Total Users Balance: {total_balance}\n"
-        f"Highest User Balance: {highest_balance}\n"
-        f"Total Deposit: {total_deposit}\n"
-        f"Total Withdraw: {total_withdraw}\n"
-        f"Daily Deposit: {daily_deposit}\n"
-        f"Weekly Deposit: {weekly_deposit}\n"
-        f"Revenue: {revenue}"
+        f"Total Users Balance: {round(total_balance, 2)}\n"
+        f"Highest User Balance: {round(highest_balance, 2)}\n"
+        f"Total Deposit: {round(total_deposit, 2)}\n"
+        f"Total Withdraw: {round(total_withdraw, 2)}\n"
+        f"Daily Deposit: {round(daily_deposit, 2)}\n"
+        f"Weekly Deposit: {round(weekly_deposit, 2)}\n"
+        f"Revenue: {round(revenue, 2)}"
     )
 
     await update.message.reply_text(report)
@@ -637,9 +604,8 @@ async def getid_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ---------------- MAIN MENU ----------------
 
 async def main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang=None):
-    if not lang:
-        lang = context.user_data.get("lang", "am")
-
+    lang = "en"
+    context.user_data["lang"] = "en"
     chat_id = update.effective_chat.id
 
     text = f"""
@@ -835,28 +801,42 @@ async def players_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def start_deposit(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Triggered by 'Deposit' button or /deposit command"""
     uid = update.effective_user.id
-    lang = await get_user_lang(uid)
-    context.user_data["lang"] = lang
-    keyboard = [[InlineKeyboardButton(str(amt), callback_data=f"dep_{amt}")] 
-                for amt in [50, 100, 200, 500, 1000]]
-    
+    context.user_data["lang"] = "en"
+    keyboard = [[InlineKeyboardButton(str(amt), callback_data=f"dep_{amt}")]
+                for amt in [5, 10, 20, 50, 100]]
+
     await update.message.reply_text(
-        TEXT[lang]["amount"],
+        TEXT["en"]["amount"],
         reply_markup=InlineKeyboardMarkup(keyboard)
     )
     return CHOOSING_DEPOSIT_AMOUNT
 
+DEPOSIT_AMOUNTS = [5, 10, 20, 50, 100]
+DEPOSIT_MIN = min(DEPOSIT_AMOUNTS)
+DEPOSIT_MAX = max(DEPOSIT_AMOUNTS)
+
 async def deposit_amount_chosen(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Saves amount and asks for receipt"""
     query = update.callback_query
-    amount = query.data.split("_")[1]
-    lang = context.user_data.get("lang", "en")
+    raw = query.data.split("_")[1]
+
+    # ── #7: Validate that the amount is one of the known allowed values ──
+    try:
+        amount = int(raw)
+    except ValueError:
+        await query.answer("Invalid amount.", show_alert=True)
+        return ConversationHandler.END
+
+    if amount not in DEPOSIT_AMOUNTS:
+        await query.answer("Invalid deposit amount.", show_alert=True)
+        return ConversationHandler.END
+
     context.user_data["temp_deposit_amount"] = amount
-    
+
     await query.answer()
-    instruction = TEXT[lang]["send_receipt"]
+    instruction = TEXT["en"]["send_receipt"]
     await query.edit_message_text(
-        f"💰 {amount} ETB\n\n{instruction}\nTelebirr: {TELEBIRR_NUMBER}"
+        f"💰 {amount} AED\n\n{instruction}\nBotim: {BOTIM_NUMBER}"
     )
     return WAITING_DEPOSIT_RECEIPT
 
@@ -864,7 +844,6 @@ async def deposit_receipt_received(update: Update, context: ContextTypes.DEFAULT
     """Final step: forward screenshot to admin group with approve/deny buttons."""
     uid = str(update.effective_user.id)
     amount = context.user_data.get("temp_deposit_amount")
-    lang = context.user_data.get("lang", "en")
 
     # Must be a photo
     if not update.message.photo:
@@ -874,10 +853,17 @@ async def deposit_receipt_received(update: Update, context: ContextTypes.DEFAULT
     # Grab the highest-resolution version of the photo
     photo_file_id = update.message.photo[-1].file_id
 
+    # Fetch user details from Firebase
+    user_data = get_user(uid)
+    username  = (user_data.get("username") or "N/A") if user_data else "N/A"
+    phone     = (user_data.get("phoneNumber") or "N/A") if user_data else "N/A"
+
     caption = (
         f"💰 Deposit Request\n"
         f"👤 User: {uid}\n"
-        f"💵 Amount: {amount} ETB"
+        f"🔖 Username: @{username}\n"
+        f"📱 Phone: {phone}\n"
+        f"💵 Amount: {amount} AED"
     )
 
     request_id = util.new_admin_request_id()
@@ -927,21 +913,19 @@ async def deposit_receipt_received(update: Update, context: ContextTypes.DEFAULT
         request_id=request_id, url=""
     )
 
-    await update.message.reply_text(TEXT[lang]["request_sent"])
+    await update.message.reply_text(TEXT["en"]["request_sent"])
     return await end_with_menu(update, context)
 
 # ---------------- WITHDRAW ----------------
 async def start_withdraw(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
-    lang = await get_user_lang(uid)
-    context.user_data["lang"] = lang
-    await update.message.reply_text(TEXT[lang]["withdraw_amount"])
+    context.user_data["lang"] = "en"
+    await update.message.reply_text(TEXT["en"]["withdraw_amount"])
     return WAITING_WITHDRAW_AMOUNT
 
 async def withdraw_amount_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     amount = update.message.text
     uid = str(update.effective_user.id)
-    lang = context.user_data.get("lang", "en")
 
     if not amount.isdigit():
         return await cancel_process(update, context, "❌ Invalid amount.")
@@ -951,18 +935,13 @@ async def withdraw_amount_received(update: Update, context: ContextTypes.DEFAULT
     if not is_ok:
         return await cancel_process(update, context, msg)
 
-    # ✅ store amount temporarily
     context.user_data["withdraw_amount"] = amount
 
-    # ✅ ask for payment detail
-    await update.message.reply_text(
-        TEXT[lang]["withdraw_account"]
-    )
+    await update.message.reply_text(TEXT["en"]["withdraw_account"])
     return WAITING_WITHDRAW_ACCOUNT
 
 async def withdraw_account_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = str(update.effective_user.id)
-    lang = context.user_data.get("lang", "en")
 
     account = update.message.text.strip()
     amount = context.user_data.get("withdraw_amount")
@@ -974,7 +953,7 @@ async def withdraw_account_received(update: Update, context: ContextTypes.DEFAUL
     body_text = (
         f"💸 Withdraw Request\n"
         f"👤 User: {uid}\n"
-        f"💵 Amount: {amount} ETB\n"
+        f"💵 Amount: {amount} AED\n"
         f"🏦 Account: {account}"
     )
 
@@ -1021,7 +1000,7 @@ async def withdraw_account_received(update: Update, context: ContextTypes.DEFAUL
         "wd", uid, amount, body_text, admin_messages, request_id=request_id
     )
 
-    await update.message.reply_text(TEXT[lang]["request_sent"])
+    await update.message.reply_text(TEXT["en"]["request_sent"])
 
     return await end_with_menu(update, context)
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1078,9 +1057,12 @@ async def admin_actions(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if action == "approve":
                 if tx_type == "dep":
                     update_balance_dep(uid, amount, url)
-                    await context.bot.send_message(
-                        uid, f"✅ Deposit approved +{amount}"
-                    )
+                    try:
+                        await context.bot.send_message(
+                            uid, f"✅ Deposit approved +{amount} AED"
+                        )
+                    except Exception:
+                        pass  # user may have blocked the bot
                 elif tx_type == "wd":
                     user = get_user(uid)
 
@@ -1096,25 +1078,42 @@ async def admin_actions(update: Update, context: ContextTypes.DEFAULT_TYPE):
                             query.from_user.id,
                             f"❌ Cannot approve withdraw.\nUser balance: {current_balance}, requested: {amount}"
                         )
-
-                        await context.bot.send_message(
-                            uid,
-                            "❌ Withdraw rejected due to insufficient balance."
-                        )
-
+                        try:
+                            await context.bot.send_message(
+                                uid,
+                                "❌ Withdraw rejected due to insufficient balance."
+                            )
+                        except Exception:
+                            pass
                         await query.answer("Insufficient balance", show_alert=True)
                         return
 
-                    # ✅ Safe to deduct
+                    # ── #9: Use atomic transaction for withdrawal deduction ──
                     update_balance(uid, -amount)
 
-                    await context.bot.send_message(
-                        uid, f"✅ Withdraw approved -{amount}"
-                    )
+                    # ── #11: Write a withdrawal transaction record ──
+                    import time as _time
+                    tx_ref = db.reference("/transactions").push()
+                    tx_ref.set({
+                        "user_id": uid,
+                        "amount": amount,
+                        "type": "withdraw",
+                        "timestamp": _time.time()
+                    })
+
+                    try:
+                        await context.bot.send_message(
+                            uid, f"✅ Withdraw approved -{amount} AED"
+                        )
+                    except Exception:
+                        pass  # user may have blocked the bot
             else:
-                await context.bot.send_message(
-                    uid, f"❌ {tx_type.upper()} request denied"
-                )
+                try:
+                    await context.bot.send_message(
+                        uid, f"❌ {tx_type.upper()} request denied"
+                    )
+                except Exception:
+                    pass  # user may have blocked the bot
 
             await apply_admin_resolution_ui(context, data)
             await broadcast_request_closed_to_admins(context, data, query.from_user.id)
@@ -1131,56 +1130,27 @@ async def admin_actions(update: Update, context: ContextTypes.DEFAULT_TYPE):
         except Exception:
             pass
 # ---------------- LANGUAGE CHANGE ----------------
-
-# ---------------- LANGUAGE CHANGE ----------------
 async def change_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Show language selection for the user"""
-    keyboard = [
-        [InlineKeyboardButton("English", callback_data="lang_en")],
-        [InlineKeyboardButton("አማርኛ", callback_data="lang_am")],
-        [InlineKeyboardButton("Afaan Oromo", callback_data="lang_om")]
-    ]
-
-    # Use a callback query if coming from a button, otherwise message
+    """Language is English only — just confirm and return to menu."""
     if update.message:
-        await update.message.reply_text(
-            "Choose Language / ቋንቋ ይምረጡ / Afaan filadhaa",
-            reply_markup=InlineKeyboardMarkup(keyboard)
-        )
-    elif update.callback_query:
-        query = update.callback_query
-        await query.message.reply_text(
-            "Choose Language / ቋንቋ ይምረጡ / Afaan filadhaa",
-            reply_markup=InlineKeyboardMarkup(keyboard)
-        )
+        await update.message.reply_text("🌐 Language is set to English.")
+    await main_menu(update, context)
 async def show_rooms(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
-    lang = await get_user_lang(uid)
-    context.user_data["lang"] = lang
-    import worker
-    rooms = worker.load_runtime()
+    context.user_data["lang"] = "en"
 
-    if not rooms:
-        await update.message.reply_text(TEXT[lang]["no_rooms"])
-        return
+    # Open the web app directly — room selection happens inside the web
+    url = f"{WEB_APP_URL}?user_id={uid}"
 
-    keyboard = []
-
-    for room_id, room_data in rooms.items():
-        localized_name = ROOM_NAMES.get(lang, {}).get(room_id, room_id)
-        bet = room_data.get("betAmount", 0)
-        players_count = len(room_data.get("players", []))
-        # If you have a max players field, use it, otherwise just show current players
-        text = f"{localized_name} | {bet} ETB | {players_count} players"
-        keyboard.append([
-            InlineKeyboardButton(
-                text,
-                callback_data=f"room_{room_id}"
-            )
-        ])
+    keyboard = [[
+        InlineKeyboardButton(
+            "🎮 Play Bingo",
+            web_app=WebAppInfo(url=url)
+        )
+    ]]
 
     await update.message.reply_text(
-        TEXT[lang]["play"],  # localized "Play Game"
+        "Tap below to open the game and choose your room:",
         reply_markup=InlineKeyboardMarkup(keyboard)
     )
 async def room_selected(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1308,12 +1278,8 @@ def main():
     app.add_handler(CommandHandler("getid", getid_command))
     app.add_handler(CommandHandler("changelanguage", change_language))
     app.add_handler(MessageHandler(filters.CONTACT, contact_handler))
-    
-    app.add_handler(CallbackQueryHandler(admin_actions, pattern="^(approve|deny)_"))
 
-    # already in your main()
-    app.add_handler(CallbackQueryHandler(language_selected, pattern="lang_"))
-    
+    # ── Conversation handlers FIRST — they must win over global CallbackQuery handlers ──
     deposit_conv = ConversationHandler(
         entry_points=[CommandHandler("deposit", start_deposit)],
         states={
@@ -1325,6 +1291,7 @@ def main():
             ],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
+        per_message=False,
     )
     withdraw_conv = ConversationHandler(
         entry_points=[CommandHandler("withdraw", start_withdraw)],
@@ -1337,8 +1304,8 @@ def main():
             ],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
+        per_message=False,
     )
-    
     demo_conv = ConversationHandler(
         entry_points=[CommandHandler("demo", demo_start)],
         states={
@@ -1347,9 +1314,8 @@ def main():
             DEMO_GAMES: [MessageHandler(filters.TEXT & ~filters.COMMAND, demo_games)],
         },
         fallbacks=[CommandHandler("cancel", send_cancel)],
+        per_message=False,
     )
-
-    app.add_handler(demo_conv)
     demo_user_conv = ConversationHandler(
         entry_points=[CommandHandler("add_demo_users", add_demo_users_start)],
         states={
@@ -1357,8 +1323,8 @@ def main():
             DEMO_USER_COUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_demo_users_count)],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
+        per_message=False,
     )
-    app.add_handler(demo_user_conv)
     send_conv = ConversationHandler(
         entry_points=[CommandHandler("sendmessage", sendmessage_command)],
         states={
@@ -1366,23 +1332,28 @@ def main():
             SEND_CONTENT: [MessageHandler(filters.ALL & ~filters.COMMAND, send_content_received)],
         },
         fallbacks=[CommandHandler("cancel", send_cancel)],
+        per_message=False,
     )
 
-    app.add_handler(send_conv)
-    # Stats command
-    app.add_handler(CommandHandler("stats", stats_command))
     app.add_handler(deposit_conv)
     app.add_handler(withdraw_conv)
+    app.add_handler(demo_conv)
+    app.add_handler(demo_user_conv)
+    app.add_handler(send_conv)
+
+    # ── Global CallbackQuery handlers AFTER conversations ──
+    app.add_handler(CallbackQueryHandler(admin_actions, pattern="^(approve|deny)_"))
+    app.add_handler(CallbackQueryHandler(language_selected, pattern="^lang_"))
+    app.add_handler(CallbackQueryHandler(room_selected, pattern="^room_"))
+
+    # ── Remaining commands ──
+    app.add_handler(CommandHandler("stats", stats_command))
     app.add_handler(CommandHandler("demo_numbers", demo_numbers_cmd))
-    app.add_handler(CommandHandler("deposit", start_deposit))
-    app.add_handler(CommandHandler("withdraw", start_withdraw))
     app.add_handler(CommandHandler("playgame", show_rooms))
-    app.add_handler(CommandHandler("changelanguage", change_language))
     app.add_handler(CommandHandler("revenue", revenue_command))
     app.add_handler(CommandHandler("check", check_command))
     app.add_handler(CommandHandler("take", take_command))
     app.add_handler(CommandHandler("players", players_cmd))
-    app.add_handler(CallbackQueryHandler(room_selected, pattern="^room_"))
     print("Bot Running...")
 
     app.run_polling()

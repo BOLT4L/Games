@@ -2,7 +2,7 @@ import time
 import secrets
 import firebase_admin
 from firebase_admin import credentials, db
-from datetime import datetime
+from datetime import datetime, timezone
 import os
 
 ADMIN_PENDING_REQUESTS = "admin_pending_requests"
@@ -107,11 +107,13 @@ def create_user(user, phone, lang):
 
     uid = str(user.id)
 
-    now = datetime.utcnow().isoformat()
+    # ── #6: Use consistent snake_case field name so players_cmd() can read it ──
+    now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
     users_ref.child(uid).set({
         "balance": 0,
-        "createdAt": now,
+        "created_at": now,       # snake_case — matches players_cmd() lookup
+        "createdAt": now,        # keep camelCase alias for any existing reads
         "gamesPlayed": 0,
         "gamesWon": 0,
         "lang": lang,
@@ -122,16 +124,14 @@ def create_user(user, phone, lang):
         "updatedAt": now,
         "username": user.username
     })
-from firebase_admin import db
-from datetime import datetime
+
 import uuid
 
 
-def add_deposit(uid, amount, status="approved",url=""):
+def add_deposit(uid, amount, status="approved", url=""):
     """
     Create a deposit record in Firebase.
     """
-
     if not amount or float(amount) <= 0:
         return False, "Invalid deposit amount."
 
@@ -142,60 +142,95 @@ def add_deposit(uid, amount, status="approved",url=""):
         "userId": str(uid),
         "amount": float(amount),
         "status": status,  # "pending", "approved", "rejected"
-        "date": datetime.utcnow().isoformat(),
-        "url":url,
+        "date": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "url": url,
     }
 
     try:
         ref = db.reference(f"deposits/{deposit_id}")
         ref.set(deposit_data)
-
         return True, deposit_data
-
     except Exception as e:
         return False, str(e)
 
 def update_balance(uid, amount):
+    """
+    Adjust a user's balance by `amount` (positive = credit, negative = debit).
+    Does NOT log a deposit record — use update_balance_dep for deposits.
+    Uses a Firebase transaction to prevent race conditions on concurrent writes (#9).
+    """
+    ref = db.reference(f"/users/{uid}/balance")
 
-    user = get_user(uid)
+    def txn(current):
+        current = current or 0
+        new_val = current + amount
+        if new_val < 0:
+            return None  # abort — would go negative
+        return new_val
 
-    if not user:
+    result = ref.transaction(txn)
+    if result is None and amount < 0:
+        raise Exception(f"Insufficient balance for user {uid}")
+
+    # Update updatedAt separately (non-critical)
+    try:
+        db.reference(f"/users/{uid}/updatedAt").set(
+            datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        )
+    except Exception:
+        pass
+
+def update_balance_dep(uid, amount, url):
+    """Credit a deposit: update balance + write deposit record."""
+    if not amount or float(amount) <= 0:
         return
-    
-    new_balance = user.get("balance", 0) + amount
 
-    users_ref.child(uid).update({
-        "balance": new_balance,
-        "updatedAt": datetime.utcnow().isoformat()
-    })
-    if amount > 0 :
-        add_deposit(uid,amount)
+    ref = db.reference(f"/users/{uid}/balance")
 
-def update_balance_dep(uid, amount,url):
+    def txn(current):
+        return (current or 0) + float(amount)
 
-    user = get_user(uid)
+    ref.transaction(txn)
 
-    if not user:
-        return
-    
-    new_balance = user.get("balance", 0) + amount
+    try:
+        db.reference(f"/users/{uid}/updatedAt").set(
+            datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        )
+    except Exception:
+        pass
 
-    users_ref.child(uid).update({
-        "balance": new_balance,
-        "updatedAt": datetime.utcnow().isoformat()
-    })
-    if amount > 0 :
-        add_deposit(uid,amount,url)
+    add_deposit(uid, amount, url)
 
 def parse_date(date_str):
-    """Safely parse ISO date strings"""
+    """Safely parse ISO date strings, always returning a tz-aware datetime."""
     try:
-        return datetime.fromisoformat(date_str)
+        dt = datetime.fromisoformat(date_str)
+        if dt.tzinfo is None:
+            # Treat naive datetimes as UTC
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
     except Exception:
         return None
 
 
-def check_withdraw_eligibility(uid,amount):
+def check_withdraw_eligibility(uid, amount):
+    # ===========================================
+    # 🔍 STEP 0: Validate amount range (#8)
+    # ===========================================
+    MINIMUM_WITHDRAW = 5
+    MAXIMUM_WITHDRAW = 10000
+
+    try:
+        amount = int(amount)
+    except (TypeError, ValueError):
+        return False, "❌ Invalid amount."
+
+    if amount < MINIMUM_WITHDRAW:
+        return False, f"❌ Minimum withdrawal is {MINIMUM_WITHDRAW} AED."
+
+    if amount > MAXIMUM_WITHDRAW:
+        return False, f"❌ Maximum withdrawal is {MAXIMUM_WITHDRAW} AED."
+
     # ===========================================
     # 🔍 STEP 1: Get ALL deposits for user
     # ===========================================
@@ -225,7 +260,7 @@ def check_withdraw_eligibility(uid,amount):
 
     last_deposit = sorted(
         valid_deposits,
-        key=lambda x: parse_date(x["date"]) or datetime.min,
+        key=lambda x: parse_date(x["date"]) or datetime.min.replace(tzinfo=timezone.utc),
         reverse=True
     )[0]
 
@@ -241,16 +276,13 @@ def check_withdraw_eligibility(uid,amount):
 
     if not user or not user.get("lastWinDate"):
         return False, "❌ You must win at least one game before withdrawing."
-    try:
-        amount = int(amount)  
-    except:
-        return False,
-    if amount > user.get("balance"):
-        return False, "❌ You donot have enough amount."
+
+    if amount > user.get("balance", 0):
+        return False, "❌ You do not have enough balance."
+
     last_win_date = parse_date(user["lastWinDate"])
     if not last_win_date:
         return False, "❌ Invalid win date."
-
 
     return True, None
 import re
