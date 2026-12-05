@@ -1,6 +1,3 @@
-import eventlet
-eventlet.monkey_patch()
-
 from flask import Flask, jsonify, request
 from worker import pick_card, unpick_card, bingo_called, get_room_cards_response, load_runtime, get_winners_response
 from flask_cors import CORS
