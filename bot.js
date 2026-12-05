@@ -14,7 +14,7 @@ const WEB_APP_URL    = process.env.WEB_APP_URL || "";
 const BOTIM_NUMBER   = process.env.BOTIM_NUMBER || "";
 const PUBLIC_GROUP   = process.env.PUBLIC_GROUP_LINK || "";
 const PRIVATE_GROUP  = parseInt(process.env.PRIVATE_GROUP_ID || "0", 10) || null;
-const DB_URL         = "https://ndxb-e26d2-default-rtdb.firebaseio.com";
+const DB_URL         = "https://project362-3b8b7-default-rtdb.firebaseio.com";
 
 // ── Telegram API helper ──────────────────────────────────
 async function tg(method, body) {
@@ -190,7 +190,8 @@ export async function handleUpdate(update) {
   if (text.startsWith("/take "))  return isAdmin(userId) ? handleTake(chatId, parseFloat(text.split(" ")[1])) : null;
   if (text === "/send")  return isAdmin(userId) ? (setConv(chatId, { step: "send_target" }), tg("sendMessage", { chat_id: chatId, text: "Enter username, Telegram ID, or 'all':" })) : null;
   if (text === "/demo")  return isAdmin(userId) ? (setConv(chatId, { step: "demo_room" }), tg("sendMessage", { chat_id: chatId, text: "Enter roomId (e.g. room1):" })) : null;
-  if (text === "/getid") return tg("sendMessage", { chat_id: chatId, text: `Chat ID: ${chatId}` });
+  if (text === "/getid") return tg("sendMessage", { chat_id: chatId, text: `Chat ID: \`${chatId}\``, parse_mode: "Markdown" });
+  if (text === "/testgroup") return isAdmin(Number(userId)) ? handleTestGroup(chatId) : null;
 }
 
 // ── /start ───────────────────────────────────────────────
@@ -493,6 +494,17 @@ async function handleDemoGames(msg, chatId, text, conv) {
   }
   await tg("sendMessage", { chat_id: chatId, text: "⏳ Demo started!" });
   await sendMenu(chatId);
+}
+
+async function handleTestGroup(chatId) {
+  const groupId = process.env.PRIVATE_GROUP_ID;
+  await tg("sendMessage", { chat_id: chatId, text: `Trying to send to group: ${groupId}` });
+  const r = await tg("sendMessage", { chat_id: groupId, text: "✅ Test message from bot" });
+  if (r.ok) {
+    await tg("sendMessage", { chat_id: chatId, text: `✅ Success! Bot can reach the group.` });
+  } else {
+    await tg("sendMessage", { chat_id: chatId, text: `❌ Failed: ${r.description}\n\nFix:\n1. Add the bot to the group\n2. Make bot an admin\n3. Send any message in the group first so Telegram registers the chat` });
+  }
 }
 
 // ── Register webhook on startup ───────────────────────────
