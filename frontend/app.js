@@ -1,6 +1,5 @@
-const API_BASE = window.location.hostname === "localhost"
-  ? "http://localhost:3000/"
-  : "https://bingo-backend-2ex1.onrender.com";  // ← replace with your actual backend Render URL
+// Same origin — frontend is served by the same Node server
+const API_BASE = window.location.origin + "/";
 const urlParams = new URLSearchParams(window.location.search);
 let ROOM_ID = urlParams.get("room_id");
 const USER_ID = urlParams.get("user_id");
@@ -82,8 +81,9 @@ function normalizeState(state) {
   };
 }
 
+// Cards are generated server-side — single bulk fetch replaces cards.json
 async function loadCards() {
-  const res = await fetch("cards.json");
+  const res = await fetch(`${API_BASE}cards`);
   allCards = await res.json();
   cardIds = Object.keys(allCards);
 }
@@ -549,12 +549,14 @@ function dismissPopup() {
 async function renderHighlightedCard(cardId, pattern, containerId, isWinner = false) {
   const container = document.getElementById(containerId);
   if (!container) return;
-  // Use already-loaded allCards instead of re-fetching cards.json
-  if (!allCards || Object.keys(allCards).length === 0) {
-    const res = await fetch("cards.json");
-    allCards = await res.json();
-  }
-  const numbers = allCards[cardId];
+  // Use already-loaded allCards
+  if (!allCards || !allCards[cardId]) {
+    // Fetch on demand if not cached
+    try {
+      const nums = await fetch(`${API_BASE}card/${cardId}`).then(r => r.json());
+      allCards[cardId] = nums;
+    } catch {}
+  }  const numbers = allCards[cardId];
   if (!numbers) { container.innerHTML = `<div style="color:red">Card ${cardId} not found!</div>`; return; }
   const markedSet = new Set(pattern);
 
@@ -763,10 +765,7 @@ let lastRoomState = null;
 let socket;
 
 function initSocket() {
-  const socketUrl = window.location.hostname === "localhost"
-    ? "http://localhost:3000/"
-    : "https://bingo-backend.onrender.com/";  // ← replace with your actual backend Render URL
-  socket = io(socketUrl, { transports: ["websocket"] });
+  socket = io("/", { transports: ["websocket"] });
   socket.on("connect", () => {
     console.log("✅ Connected:", socket.id);
     socket.emit("join_room", { room_id: ROOM_ID });

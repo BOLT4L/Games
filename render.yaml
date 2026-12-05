@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: bingo
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BOT_TOKEN
+        sync: false          # set manually in Render dashboard
+      - key: WEB_APP_URL
+        sync: false          # set to your Render URL, e.g. https://bingo.onrender.com
+      - key: ADMIN_IDS
+        sync: false
+      - key: BOTIM_NUMBER
+        sync: false
+      - key: PUBLIC_GROUP_LINK
+        sync: false
+      - key: PRIVATE_GROUP_ID
+        sync: false
+      - key: AUTOBET_API
+        sync: false
+      - key: FIREBASE_KEY_PATH
+        value: firebase_key.json
+      - key: FIREBASE_KEY_JSON
+        sync: false          # paste the entire contents of firebase_key.json here
