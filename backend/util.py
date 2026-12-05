@@ -73,7 +73,13 @@ def claim_pending_admin_request(request_id, admin_id, action):
 
 firebase_key_path = os.getenv("FIREBASE_KEY_PATH", "firebase_key.json")
 
-cred = credentials.Certificate(firebase_key_path)
+# Support FIREBASE_KEY_PATH being either a file path OR raw JSON content
+_key_val = firebase_key_path.strip()
+if _key_val.startswith("{"):
+    import json
+    cred = credentials.Certificate(json.loads(_key_val))
+else:
+    cred = credentials.Certificate(_key_val)
 
 firebase_admin.initialize_app(cred, {
     "databaseURL": "https://ndxb-e26d2-default-rtdb.firebaseio.com/"
