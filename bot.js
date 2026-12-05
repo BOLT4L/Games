@@ -14,7 +14,7 @@ const WEB_APP_URL    = process.env.WEB_APP_URL || "";
 const BOTIM_NUMBER   = process.env.BOTIM_NUMBER || "";
 const PUBLIC_GROUP   = process.env.PUBLIC_GROUP_LINK || "";
 const PRIVATE_GROUP  = parseInt(process.env.PRIVATE_GROUP_ID || "0", 10) || null;
-const DB_URL         = "https://project362-3b8b7-default-rtdb.firebaseio.com";
+const DB_URL         = "https://friday-b92f9-default-rtdb.firebaseio.com";
 
 // ── Telegram API helper ──────────────────────────────────
 async function tg(method, body) {
