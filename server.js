@@ -81,7 +81,7 @@ app.post("/room/:id/bingo", async (req, res) => {
 
 app.get("/user/:id", async (req, res) => {
   const user = await getUser(req.params.id);
-  if (!user) return res.status(404).json({ exists: false });
+  if (!user) return res.json({ exists: false });
   res.json({
     exists: true,
     user_id: req.params.id,
@@ -95,13 +95,19 @@ app.get("/user/:id", async (req, res) => {
   });
 });
 
-// All cards in one shot (replaces cards.json fetch)
+// All cards in one shot — cached after first build
+let _cardsCache = null;
 app.get("/cards", (req, res) => {
-  const result = {};
-  for (let n = 1; n <= 500; n++) {
-    result["card" + String(n).padStart(3, "0")] = generateCard(n);
+  if (!_cardsCache) {
+    const result = {};
+    for (let n = 1; n <= 500; n++) {
+      result["card" + String(n).padStart(3, "0")] = generateCard(n);
+    }
+    _cardsCache = JSON.stringify(result);
   }
-  res.json(result);
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.send(_cardsCache);
 });
 
 // Single card — kept for ad-hoc use
@@ -158,14 +164,28 @@ io.on("connection", (socket) => {
 });
 
 // ── Game loop ─────────────────────────────────────────────
-setInterval(() => processRooms(io).catch(console.error), 300);
+let gameLoopStarted = false;
 
 // ── Start ─────────────────────────────────────────────────
 loadRuntime().then(() => {
+  // Pre-build cards cache
+  if (!_cardsCache) {
+    const result = {};
+    for (let n = 1; n <= 500; n++) {
+      result["card" + String(n).padStart(3, "0")] = generateCard(n);
+    }
+    _cardsCache = JSON.stringify(result);
+    console.log("Cards cache built");
+  }
   httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     if (process.env.WEB_APP_URL && process.env.BOT_TOKEN) {
       registerWebhook(process.env.WEB_APP_URL).catch(console.error);
+    }
+    // Start game loop only after runtime is loaded
+    if (!gameLoopStarted) {
+      gameLoopStarted = true;
+      setInterval(() => processRooms(io).catch(console.error), 300);
     }
   });
 });

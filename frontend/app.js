@@ -447,7 +447,7 @@ function cancelBet(cardId) {
 
 async function fetchUser() {
   try {
-    const res = await fetch(`${API_BASE}/user/${USER_ID}`, { headers: { "ngrok-skip-browser-warning": "true" } });
+    const res = await fetch(`${API_BASE}user/${USER_ID}`, { headers: { "ngrok-skip-browser-warning": "true" } });
     if (!res.ok) return null;
     const data = await res.json();
     return data.exists ? data : null;
