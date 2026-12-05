@@ -1,5 +1,5 @@
 """
-NDxB Bingo — Load, Reliability & Robustness Test Suite
+Friday Bingo — Load, Reliability & Robustness Test Suite
 =======================================================
 Targets the LIVE server at https://51.20.43.208.sslip.io
 (override with --url if needed)
@@ -970,7 +970,7 @@ class TestRunner:
     # Run all scenarios & print final report
     # ─────────────────────────────────────────────────────────────────────────
     def run_all(self):
-        separator("NDxB Bingo — Load & Reliability Test Suite")
+        separator("Friday Bingo — Load & Reliability Test Suite")
         print(f"  Target:  {self.base_url}")
         print(f"  Players: {self.n_players}")
         print(f"  Rooms:   {self.rooms}")
@@ -1041,7 +1041,7 @@ class TestRunner:
 # ── Entry point ───────────────────────────────────────────────────────────────
 def main():
     parser = argparse.ArgumentParser(
-        description="NDxB Bingo — Load, Reliability & Robustness Test Suite"
+        description="Friday Bingo — Load, Reliability & Robustness Test Suite"
     )
     parser.add_argument(
         "--url",

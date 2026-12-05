@@ -418,9 +418,9 @@ async function renderGameInfo(state) {
 
   container.innerHTML = `
     <div class="info-box">👥 ${t("players")}: <strong>${playersCount}</strong></div>
-    <div class="info-box">💰 ${t("pot")}: <strong>${pot} AED</strong></div>
-    <div class="info-box">🎯 ${t("bet")}: <strong>${bet} AED</strong></div>
-    <div class="info-box">💳 ${t("balance")}: <strong>${userBalance} AED</strong></div>
+    <div class="info-box">💰 ${t("pot")}: <strong>${pot} ETB</strong></div>
+    <div class="info-box">🎯 ${t("bet")}: <strong>${bet} ETB</strong></div>
+    <div class="info-box">💳 ${t("balance")}: <strong>${userBalance} ETB</strong></div>
     <div class="info-box state-badge state-${roomState}">${roomState}</div>
   `;
 }
@@ -833,7 +833,7 @@ async function renderRoomPicker() {
     html += `
       <div class="room-card ${disabled}" onclick="enterRoom('${room.room_id}')">
         <div class="room-card-name">${roomLabel(room.room_id)}</div>
-        <div class="room-card-bet">💰 ${room.bet_amount} AED</div>
+        <div class="room-card-bet">💰 ${room.bet_amount} ETB</div>
         <div class="room-card-players">👥 ${room.players} players</div>
         <div class="room-card-state state-${state}">${stateLabel[state] || state}</div>
       </div>
@@ -847,7 +847,7 @@ async function renderRoomPicker() {
 }
 
 function roomLabel(room_id) {
-  const names = { room00: "Room Free (1 AED)", room0: "Room One (5 AED)", room1: "Room Two (10 AED)", room2: "Room Three (20 AED)", room3: "Room Four (50 AED)" };
+  const names = { room00: "Room Free (1 ETB)", room0: "Room One (5 ETB)", room1: "Room Two (10 ETB)", room2: "Room Three (20 ETB)", room3: "Room Four (50 ETB)" };
   return names[room_id] || room_id;
 }
 

@@ -1,4 +1,4 @@
-# NDxB Bingo — Server Startup Script
+# Fridiay Bingo — Server Startup Script
 # Tries gunicorn first (production, multi-worker), falls back to python server.py (dev)
 
 $PYTHON = "C:\Users\eyobw\AppData\Local\Programs\Python\Python314\python.exe"

@@ -1,5 +1,5 @@
 /* ============================================
-   NDxB Bingo — Mobile-First Responsive UI
+   Friday Bingo — Mobile-First Responsive UI
    ============================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@400;500;600;700&display=swap');
@@ -82,7 +82,7 @@ h1, h2, h3 { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
   border-bottom: 1px solid var(--border);
 }
 
-/* NDxB logo — each letter its own colour matching the image */
+/* Friday logo — each letter its own colour matching the image */
 .brand-logo {
   font-family: 'Orbitron', sans-serif;
   font-size: clamp(20px, 5vw, 28px);

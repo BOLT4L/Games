@@ -205,7 +205,7 @@ async function handlePlay(chatId, userId) {
     return tg("sendMessage", { chat_id: chatId, text: "No rooms available right now." });
   }
   const keyboard = rooms.map((r) => ([{
-    text: `Room ${r.room_id} — ${r.bet_amount} AED (${r.players} players)`,
+    text: `${r.bet_amount} ETB (${r.players} players)`,
     web_app: { url: `${WEB_APP_URL}?room_id=${r.room_id}&user_id=${userId}` },
   }]));
   return tg("sendMessage", {
@@ -220,7 +220,7 @@ async function handleDepositStart(chatId, userId) {
   const user = await getUser(userId);
   if (!user) return tg("sendMessage", { chat_id: chatId, text: "Register first with /start" });
   const keyboard = [5, 10, 20, 50, 100].map((a) => [{ text: String(a), callback_data: `dep_${a}` }]);
-  return tg("sendMessage", { chat_id: chatId, text: "Choose deposit amount (AED):", reply_markup: { inline_keyboard: keyboard } });
+  return tg("sendMessage", { chat_id: chatId, text: "Choose deposit amount (ETB):", reply_markup: { inline_keyboard: keyboard } });
 }
 
 async function handleDepositReceipt(msg, userId, chatId, conv) {
@@ -234,7 +234,7 @@ async function handleDepositReceipt(msg, userId, chatId, conv) {
   const username = user.username || "N/A";
   const phone    = user.phoneNumber || "N/A";
   const rid      = reqKey();
-  const bodyText = `💰 Deposit Request\n👤 User: ${userId}\n🔖 @${username}\n📱 ${phone}\n💵 ${amount} AED`;
+  const bodyText = `💰 Deposit Request\n👤 User: ${userId}\n🔖 @${username}\n📱 ${phone}\n💵 ${amount} ETB`;
   const keyboard = [[
     { text: "✅ Approve", callback_data: `approve_dep_${rid}` },
     { text: "❌ Deny",    callback_data: `deny_dep_${rid}` },
@@ -257,7 +257,7 @@ async function handleWithdrawStart(chatId, userId) {
   if (!user) return tg("sendMessage", { chat_id: chatId, text: "Register first." });
   if (!user.lastWinDate) return tg("sendMessage", { chat_id: chatId, text: "❌ You must win a game before withdrawing." });
   setConv(chatId, { step: "withdraw_amount" });
-  return tg("sendMessage", { chat_id: chatId, text: "Enter withdrawal amount (AED):" });
+  return tg("sendMessage", { chat_id: chatId, text: "Enter withdrawal amount (ETB):" });
 }
 
 async function handleWithdrawAmount(msg, userId, chatId, text) {
@@ -279,7 +279,7 @@ async function handleWithdrawAccount(msg, userId, chatId, text, conv) {
   const account = text.trim();
   const user    = await getUser(userId) || {};
   const rid     = reqKey();
-  const bodyText = `💸 Withdraw Request\n👤 User: ${userId}\n🔖 @${user.username || "N/A"}\n💵 ${amount} AED\n🏦 ${account}`;
+  const bodyText = `💸 Withdraw Request\n👤 User: ${userId}\n🔖 @${user.username || "N/A"}\n💵 ${amount} ETB\n🏦 ${account}`;
   const keyboard = [[
     { text: "✅ Approve", callback_data: `approve_wd_${rid}` },
     { text: "❌ Deny",    callback_data: `deny_wd_${rid}` },
@@ -307,7 +307,7 @@ async function handleCallbackQuery(query) {
     setConv(chatId, { step: "deposit_receipt", amount });
     await tg("editMessageText", {
       chat_id: chatId, message_id: query.message.message_id,
-      text: `💰 ${amount} AED\n\nSend a screenshot of your payment.\nBotim: ${BOTIM_NUMBER}`,
+      text: `💰 ${amount} ETB\n\nSend a screenshot of your payment.\nBotim: ${BOTIM_NUMBER}`,
     });
     return;
   }
@@ -325,13 +325,13 @@ async function handleCallbackQuery(query) {
         const bal = (await dbGet(`/users/${req.uid}/balance`)) || 0;
         await dbSet(`/users/${req.uid}/balance`, bal + req.amount);
         await dbPush("/deposits", { userId: req.uid, amount: req.amount, status: "approved", date: new Date().toISOString() });
-        await tg("sendMessage", { chat_id: parseInt(req.uid, 10), text: `✅ Deposit of ${req.amount} AED approved!` });
+        await tg("sendMessage", { chat_id: parseInt(req.uid, 10), text: `✅ Deposit of ${req.amount} ETB approved!` });
       } else {
         // Deduct balance
         const bal = (await dbGet(`/users/${req.uid}/balance`)) || 0;
         await dbSet(`/users/${req.uid}/balance`, Math.max(0, bal - req.amount));
         await dbPush("/transactions", { user_id: req.uid, amount: req.amount, type: "withdraw", timestamp: Date.now() / 1000 });
-        await tg("sendMessage", { chat_id: parseInt(req.uid, 10), text: `✅ Withdraw of ${req.amount} AED approved!` });
+        await tg("sendMessage", { chat_id: parseInt(req.uid, 10), text: `✅ Withdraw of ${req.amount} ETB approved!` });
       }
     } else {
       await tg("sendMessage", { chat_id: parseInt(req.uid, 10), text: `❌ Your ${kind === "dep" ? "deposit" : "withdrawal"} request was denied.` });

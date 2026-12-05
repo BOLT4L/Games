@@ -82,7 +82,7 @@ else:
     cred = credentials.Certificate(_key_val)
 
 firebase_admin.initialize_app(cred, {
-    "databaseURL": "https://ndxb-e26d2-default-rtdb.firebaseio.com/"
+    "databaseURL": "https://project362-3b8b7-default-rtdb.firebaseio.com/"
 })
 
 ADMIN_IDS = [

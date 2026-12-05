@@ -68,7 +68,7 @@ TEXT = {
     },
 }
 ROOM_NAMES = {
-    "en": {"room00": "Room Free (1 AED)", "room0": "Room One (5 AED)", "room1": "Room Two (10 AED)", "room2": "Room Three (20 AED)", "room3": "Room Four (50 AED)"},
+    "en": {"room00": "Room Free (1 ETB)", "room0": "Room One (5 ETB)", "room1": "Room Two (10 ETB)", "room2": "Room Three (20 ETB)", "room3": "Room Four (50 ETB)"},
 }
 # ---------------- START ----------------
 
@@ -836,7 +836,7 @@ async def deposit_amount_chosen(update: Update, context: ContextTypes.DEFAULT_TY
     await query.answer()
     instruction = TEXT["en"]["send_receipt"]
     await query.edit_message_text(
-        f"💰 {amount} AED\n\n{instruction}\nBotim: {BOTIM_NUMBER}"
+        f"💰 {amount} ETB\n\n{instruction}\nBotim: {BOTIM_NUMBER}"
     )
     return WAITING_DEPOSIT_RECEIPT
 
@@ -863,7 +863,7 @@ async def deposit_receipt_received(update: Update, context: ContextTypes.DEFAULT
         f"👤 User: {uid}\n"
         f"🔖 Username: @{username}\n"
         f"📱 Phone: {phone}\n"
-        f"💵 Amount: {amount} AED"
+        f"💵 Amount: {amount} ETB"
     )
 
     request_id = util.new_admin_request_id()
@@ -953,7 +953,7 @@ async def withdraw_account_received(update: Update, context: ContextTypes.DEFAUL
     body_text = (
         f"💸 Withdraw Request\n"
         f"👤 User: {uid}\n"
-        f"💵 Amount: {amount} AED\n"
+        f"💵 Amount: {amount} ETB\n"
         f"🏦 Account: {account}"
     )
 
@@ -1059,7 +1059,7 @@ async def admin_actions(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     update_balance_dep(uid, amount, url)
                     try:
                         await context.bot.send_message(
-                            uid, f"✅ Deposit approved +{amount} AED"
+                            uid, f"✅ Deposit approved +{amount} ETB"
                         )
                     except Exception:
                         pass  # user may have blocked the bot
@@ -1103,7 +1103,7 @@ async def admin_actions(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
                     try:
                         await context.bot.send_message(
-                            uid, f"✅ Withdraw approved -{amount} AED"
+                            uid, f"✅ Withdraw approved -{amount} ETB"
                         )
                     except Exception:
                         pass  # user may have blocked the bot

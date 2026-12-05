@@ -1,4 +1,4 @@
-# NDxB Bingo — Load & Reliability Test Suite
+# Friday Bingo — Load & Reliability Test Suite
 
 ## Setup
 
