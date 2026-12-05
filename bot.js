@@ -88,26 +88,46 @@ async function sendToAdmins(text, inlineKeyboard) {
       text,
       reply_markup: inlineKeyboard ? { inline_keyboard: inlineKeyboard } : undefined,
     });
-    if (r.ok) msgs[String(id)] = { chat_id: id, message_id: r.result.message_id };
+    if (r.ok) {
+      msgs[String(id)] = { chat_id: id, message_id: r.result.message_id };
+    } else {
+      console.error(`sendToAdmins failed for ${id}:`, JSON.stringify(r));
+    }
   }
   return msgs;
 }
 
 async function closeAdminRequest(reqId, action, adminId) {
   const req = await dbGet(`/admin_requests/${reqId}`);
-  if (!req || req.status !== "pending") return null;
-
+  if (!req) {
+    console.error(`closeAdminRequest: request ${reqId} not found`);
+    return null;
+  }
+  if (req.status !== "pending") {
+    console.log(`closeAdminRequest: request ${reqId} already ${req.status}`);
+    return null;
+  }
   const status = action === "approve" ? "approved" : "denied";
   await dbUpdate(`/admin_requests/${reqId}`, { status, processed_by: String(adminId) });
 
-  // Update admin messages to remove buttons
+  // Edit all admin messages to remove buttons
   const label = status === "approved" ? "✅ Approved" : "❌ Denied";
   for (const [, msg] of Object.entries(req.messages || {})) {
-    await tg("editMessageText", {
-      chat_id: msg.chat_id,
-      message_id: msg.message_id,
-      text: `${req.body_text}\n\n────────\n${label} — request closed.`,
-    }).catch(() => {});
+    try {
+      if (msg.is_photo) {
+        await tg("editMessageCaption", {
+          chat_id: msg.chat_id, message_id: msg.message_id,
+          caption: `${req.body_text}\n\n────────\n${label} — closed.`,
+        });
+      } else {
+        await tg("editMessageText", {
+          chat_id: msg.chat_id, message_id: msg.message_id,
+          text: `${req.body_text}\n\n────────\n${label} — closed.`,
+        });
+      }
+    } catch (e) {
+      console.error("editMessage failed:", e.message);
+    }
   }
   return req;
 }
@@ -243,7 +263,11 @@ async function handleDepositReceipt(msg, userId, chatId, conv) {
   const msgs = {};
   for (const id of targets) {
     const r = await tg("sendPhoto", { chat_id: id, photo: fileId, caption: bodyText, reply_markup: { inline_keyboard: keyboard } });
-    if (r.ok) msgs[String(id)] = { chat_id: id, message_id: r.result.message_id, is_photo: true };
+    if (r.ok) {
+      msgs[String(id)] = { chat_id: id, message_id: r.result.message_id, is_photo: true };
+    } else {
+      console.error(`sendPhoto to admin ${id} failed:`, JSON.stringify(r));
+    }
   }
   await dbSet(`/admin_requests/${rid}`, { kind: "dep", uid: userId, amount, body_text: bodyText, status: "pending", messages: msgs });
   clearConv(chatId);
@@ -271,7 +295,7 @@ async function handleWithdrawAmount(msg, userId, chatId, text) {
     return tg("sendMessage", { chat_id: chatId, text: "❌ Insufficient balance." });
   }
   setConv(chatId, { step: "withdraw_account", amount });
-  return tg("sendMessage", { chat_id: chatId, text: "Send your Botim number or CBE account:" });
+  return tg("sendMessage", { chat_id: chatId, text: "Send your Telebirr number or CBE account:" });
 }
 
 async function handleWithdrawAccount(msg, userId, chatId, text, conv) {
@@ -307,15 +331,25 @@ async function handleCallbackQuery(query) {
     setConv(chatId, { step: "deposit_receipt", amount });
     await tg("editMessageText", {
       chat_id: chatId, message_id: query.message.message_id,
-      text: `💰 ${amount} ETB\n\nSend a screenshot of your payment.\nBotim: ${BOTIM_NUMBER}`,
+      text: `💰 ${amount} ETB\n\nSend a screenshot of your payment.\n to ${BOTIM_NUMBER}`,
     });
     return;
   }
 
   // Admin approve/deny
   if (data.startsWith("approve_") || data.startsWith("deny_")) {
-    if (!isAdmin(adminId)) return;
-    const [action, kind, rid] = data.split("_"); // approve/deny, dep/wd, reqId
+    if (!isAdmin(adminId)) {
+      console.log(`Non-admin ${adminId} tried to approve/deny`);
+      return;
+    }
+    // Format: "approve_dep_<rid>" or "deny_wd_<rid>"
+    const firstUnderscore  = data.indexOf("_");
+    const secondUnderscore = data.indexOf("_", firstUnderscore + 1);
+    const action = data.slice(0, firstUnderscore);           // "approve" or "deny"
+    const kind   = data.slice(firstUnderscore + 1, secondUnderscore); // "dep" or "wd"
+    const rid    = data.slice(secondUnderscore + 1);         // the full rid
+
+    console.log(`Admin ${adminId} ${action} on ${kind} request ${rid}`);
     const req = await closeAdminRequest(rid, action, adminId);
     if (!req) return;
 
