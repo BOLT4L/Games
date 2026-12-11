@@ -153,6 +153,7 @@ io.on("connection", (socket) => {
   });
 
   socket.on("bingo", async ({ room_id, user_id, card_id, pattern }) => {
+    console.log("bingo called")
     if (isRateLimited(user_id)) {
       socket.emit("bingo_result", { success: false, reason: "rate_limited" });
       return;
