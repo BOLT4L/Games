@@ -110,7 +110,9 @@ async function playGames(roomId, quantity, games) {
           transports: ["websocket"],
         });
 
-      console.log(socket)
+     socket.on("connect_error", (err) => {
+        console.log("🚫 Connect error:", err.message, err.description?.message ?? "");
+      });
         socket.on("connect", () => {
           console.log("✅ Connected:", socket.id);
           socket.emit("join_room", { room_id: roomId });
