@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 const app = express();
 const PORT = process.env.PORT || 4000;
 const API_BASE =
-  process.env.API_BASE || "https://cleaner-logical-entitled-handling.trycloudflare.com";
+  process.env.API_BASE || "https://friday-games.onrender.com";
 
 app.use(bodyParser.json());
 
