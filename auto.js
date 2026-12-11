@@ -285,7 +285,7 @@ if (result.success) {
   return resultSummary;
 }
 async function callBingo(socket, roomId, userId, cardId, pattern) {
-  console.log(socket,roomId,userId,cardId,pattern)
+  console.log(roomId,userId,cardId,pattern)
   return new Promise((resolve) => {
     socket.emit("bingo", {
       room_id: roomId,
