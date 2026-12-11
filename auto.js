@@ -106,7 +106,7 @@ async function playGames(roomId, quantity, games) {
     let socket;
    function initSocket() {
         console.log("🔌 Connecting to socket for room:", roomId) ;
-        socket = io("https://cleaner-logical-entitled-handling.trycloudflare.com", {
+        socket = io("https://friday-games.onrender.com", {
           transports: ["websocket"],
         });
 
