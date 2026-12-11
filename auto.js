@@ -19,6 +19,40 @@ function getDrawnNumbersFromCard(cardNumbers, drawnNumbers) {
   const drawnSet = new Set(drawnNumbers);
   return cardNumbers.filter(n => drawnSet.has(n));
 }
+function generateCard(cardNumber) {
+  // Seed a simple LCG from the card number so the output is deterministic.
+  let seed = cardNumber * 2654435761 >>> 0; // Knuth multiplicative hash
+  function rand(min, max) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return min + (seed % (max - min + 1));
+  }
+  function pickUnique(min, max, count) {
+    const pool = [];
+    for (let i = min; i <= max; i++) pool.push(i);
+    // Fisher-Yates shuffle (seeded)
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = rand(0, i);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, count);
+  }
+  const cols = [
+    pickUnique(1,  15, 5),
+    pickUnique(16, 30, 5),
+    pickUnique(31, 45, 5),
+    pickUnique(46, 60, 5),
+    pickUnique(61, 75, 5),
+  ];
+  // Flatten row-major: B0,I0,N0,G0,O0, B1,I1,N1,G1,O1, ...
+  const nums = [];
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      nums.push(cols[col][row]);
+    }
+  }
+  nums[12] = 0; // free space
+  return nums;
+}
 async function waitForNextGame(getRoomState) {
   console.log("⏳ Waiting for game to end (socket)...");
 
@@ -158,10 +192,11 @@ async function playGames(roomId, quantity, games) {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const allCards = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "cards.json"), "utf-8")
-);
-  const allCardIds = Object.keys(allCards);
+const allCards = {};
+for (let n = 1; n <= 500; n++) {
+  allCards["card" + String(n).padStart(3, "0")] = generateCard(n);
+}
+const allCardIds = Object.keys(allCards);
 
   let resultSummary = {};
 
