@@ -1,6 +1,5 @@
 import express from "express";
 import bodyParser from "body-parser";
-import fetch from "node-fetch";
 import fs from "fs";
 import { io } from "socket.io-client";
 import path from "path";
